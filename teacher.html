@@ -2304,8 +2304,11 @@ async function filterHWTracker(classId,btn){
 }
 
 function expandHWMonth(classId, month){
-  if(!_hwTrackerCollapsed[classId])return;
-  _hwTrackerCollapsed[classId].delete(month);
+  (_hwTrackerExpanded[classId]=_hwTrackerExpanded[classId]||new Set()).add(month);
+  renderHWTracker(classId);
+}
+function hideHWMonth(classId, month){
+  if(_hwTrackerExpanded[classId])_hwTrackerExpanded[classId].delete(month);
   renderHWTracker(classId);
 }
 
@@ -2360,9 +2363,6 @@ async function loadHWTracker(classId){
       var rStatus = await api('getHWMonthStatus',{classId:classId});
       if(rStatus&&rStatus.success){
         _hwTrackerEndedMonths[classId]=rStatus.ended||{};
-        var endedNos=Object.keys(rStatus.ended||{}).map(Number).sort(function(a,b){return a-b;});
-        if(!_hwTrackerCollapsed[classId]) _hwTrackerCollapsed[classId]=new Set();
-        endedNos.slice(0,-2).forEach(function(mo){_hwTrackerCollapsed[classId].add(mo);});
       }
     }catch(e2){ _hwTrackerEndedMonths[classId]={}; }
 
@@ -2373,7 +2373,7 @@ async function loadHWTracker(classId){
 }
 
 var _hwTrackerEndedMonths={}; // classId → {monthNo: endedDate}
-var _hwTrackerCollapsed={}; // classId → Set of collapsed month numbers
+var _hwTrackerExpanded={}; // classId → Set of ended months the teacher opened again with Expand (ended = hidden)
 
 function openEndMonthModal(){
   var activeBtn=document.querySelector('#hwTrackerTabs .ctab.active');
@@ -2434,11 +2434,10 @@ async function doEndMonth(classId, monthNo, btn){
     if(r.success){
       if(!_hwTrackerEndedMonths[classId])_hwTrackerEndedMonths[classId]={};
       _hwTrackerEndedMonths[classId][String(monthNo)]=localToday();
-      if(!_hwTrackerCollapsed[classId])_hwTrackerCollapsed[classId]=new Set();
-      _hwTrackerCollapsed[classId].add(monthNo);
-      toast('Month '+monthNo+' ended ✓','ok');
-      // Refresh modal rows
-      openEndMonthModal();
+      if(_hwTrackerExpanded[classId])_hwTrackerExpanded[classId].delete(monthNo);
+      toast('Month '+monthNo+' ended — its columns are hidden ✓','ok');
+      // Refresh the Manage Months list if it is open
+      var mm=document.getElementById('moEndMonth');if(mm&&mm.classList.contains('show'))openEndMonthModal();
       renderHWTracker(classId);
     }else{toast('Error: '+r.message,'err');btn.disabled=false;btn.textContent='🔒 End';}
   }catch(e){toast('Connection error','err');btn.disabled=false;btn.textContent='🔒 End';}
@@ -2451,9 +2450,9 @@ async function doReopenMonth(classId, monthNo, btn){
     var r=await api('endHWMonth',{classId:classId,monthNo:monthNo,reopen:true});
     if(r.success){
       if(_hwTrackerEndedMonths[classId]) delete _hwTrackerEndedMonths[classId][String(monthNo)];
-      if(_hwTrackerCollapsed[classId]) _hwTrackerCollapsed[classId].delete(monthNo);
+      if(_hwTrackerExpanded[classId]) _hwTrackerExpanded[classId].delete(monthNo);
       toast('Month '+monthNo+' reopened ✓','ok');
-      openEndMonthModal();
+      var mm=document.getElementById('moEndMonth');if(mm&&mm.classList.contains('show'))openEndMonthModal();
       renderHWTracker(classId);
     }else{toast('Error: '+r.message,'err');btn.disabled=false;btn.textContent='🔓 Reopen';}
   }catch(e){toast('Connection error','err');btn.disabled=false;btn.textContent='🔓 Reopen';}
@@ -2595,19 +2594,14 @@ function renderHWTracker(classId){
   var months=buildHWMonths(regularHW, _hwScheduleDates[classId]);
   if(filtering) months=months.filter(function(mo){return mo.hw.length;});
   var ended=_hwTrackerEndedMonths[classId]||{};
-  var collapsed=_hwTrackerCollapsed[classId]||new Set();
+  var expanded=_hwTrackerExpanded[classId]||new Set();
 
-  // Show only: current month + previous 2 visible months
-  // Older ended months → collapsed accordion
-  var visibleCount=0;
+  // An ended month is hidden (one line in the list above the table) unless the teacher
+  // opened it with Expand. A date/skill filter shows what it matches, ended or not.
   var monthsWithVisibility=months.map(function(mo){
     var isEnded=!!ended[String(mo.month)];
-    if(filtering) return Object.assign({},mo,{collapsed:false,ended:isEnded});
-    var isCollapsed=collapsed.has(mo.month);
-    if(!isEnded||!isCollapsed){visibleCount++;return Object.assign({},mo,{collapsed:false,ended:isEnded});}
-    // Ended + explicitly collapsed
-    if(months.length-mo.month<=2){visibleCount++;return Object.assign({},mo,{collapsed:false,ended:true});}
-    return Object.assign({},mo,{collapsed:true,ended:true});
+    var hide=isEnded&&!filtering&&!expanded.has(mo.month);
+    return Object.assign({},mo,{collapsed:hide,ended:isEnded});
   });
 
   // Render collapsed months as accordion rows before main table
@@ -2615,27 +2609,19 @@ function renderHWTracker(classId){
   var visibleMonths=monthsWithVisibility.filter(function(mo){return !mo.collapsed;});
   var collapsedMonths=monthsWithVisibility.filter(function(mo){return mo.collapsed;});
   if(collapsedMonths.length){
-    collapsedHtml='<div style="margin-bottom:12px">';
+    // one compact line: a chip per hidden (ended) month; a click opens it again
+    collapsedHtml='<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px;padding:8px 12px;background:white;border:1px solid var(--g200);border-radius:10px">'+
+      '<span style="font-size:12px;font-weight:700;color:var(--g600);margin-right:4px">🔒 Ended, hidden:</span>';
     collapsedMonths.forEach(function(mo){
       var moDone=0,moTotal=0;
       mo.hw.forEach(function(hw){
         students.forEach(function(s){var sb=s.submissions[hw.hwId];if(sb&&sb.status==='Done')moDone++;moTotal++;});
       });
-      collapsedHtml+='<div style="background:white;border:1px solid var(--g200);border-radius:8px;margin-bottom:6px;overflow:hidden">'+
-        '<div style="padding:10px 16px;display:flex;align-items:center;justify-content:space-between;background:var(--g50)">'+
-          '<div style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1" onclick="expandHWMonth(\''+classId+'\','+mo.month+')">'+
-            '<span style="font-size:13px;font-weight:700">Month '+mo.month+'</span>'+
-            '<span style="font-size:10px;font-weight:700;background:#dcfce7;color:#166534;padding:2px 7px;border-radius:5px">🔒 Ended</span>'+
-            '<span style="font-size:11px;color:var(--g400)">'+mo.hw.length+' assignments · '+moDone+'/'+moTotal+' done</span>'+
-          '</div>'+
-          '<div style="display:flex;gap:6px;align-items:center">'+
-            '<button class="btn btn-g btn-sm" onclick="doReopenMonth(\''+classId+'\','+mo.month+',this)" style="white-space:nowrap">🔓 Reopen</button>'+
-            '<span style="font-size:12px;color:var(--primary);font-weight:600;cursor:pointer" onclick="expandHWMonth(\''+classId+'\','+mo.month+')">Expand ›</span>'+
-          '</div>'+
-        '</div>'+
-      '</div>';
+      collapsedHtml+='<button onclick="expandHWMonth(\''+classId+'\','+mo.month+')" title="'+mo.hw.length+' assignments · '+moDone+'/'+moTotal+' done — click to show" '+
+        'style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--g200);border-radius:999px;background:var(--g50);cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:var(--g800)">'+
+        'Month '+mo.month+' <span style="font-weight:500;color:var(--g400)">'+moDone+'/'+moTotal+'</span> <span style="color:var(--primary)">›</span></button>';
     });
-    collapsedHtml+='</div>';
+    collapsedHtml+='<span style="font-size:11px;color:var(--g400);margin-left:auto">Reopen in 🔒 Manage Months</span></div>';
   }
 
   // ── Month header (visible months only)
@@ -2646,6 +2632,7 @@ function renderHWTracker(classId){
     var endedBadge=mo.ended
       ?'<span style="font-size:9px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;margin-left:4px">🔒</span>'
         +'<button onclick="doReopenMonth(\''+classId+'\','+mo.month+',this)" style="margin-left:4px;background:none;border:1px solid #d1d5db;border-radius:4px;color:#5f6368;font-size:9px;padding:1px 5px;cursor:pointer;font-family:inherit">Reopen</button>'
+        +(filtering?'':'<button onclick="hideHWMonth(\''+classId+'\','+mo.month+')" title="Hide this ended month again" style="margin-left:4px;background:none;border:1px solid #d1d5db;border-radius:4px;color:#5f6368;font-size:9px;padding:1px 5px;cursor:pointer;font-family:inherit">Hide</button>')
       :'<button onclick="doEndMonth(\''+classId+'\','+mo.month+',this)" style="margin-left:4px;background:none;border:1px solid #d1d5db;border-radius:4px;color:#5f6368;font-size:9px;padding:1px 5px;cursor:pointer;font-family:inherit">End</button>';
     monthHeaders+='<th colspan="'+(mo.hw.length+1)+'" style="padding:7px 4px;text-align:center;background:'+bg+
       ';border-right:2px solid var(--g200);border-left:1px solid var(--g200);font-size:11px;font-weight:700;color:var(--g600)">Month '+mo.month+endedBadge+'</th>';
@@ -2768,7 +2755,9 @@ function renderHWTracker(classId){
   var hwqBarHtml=hwqToolbarHTML(hwqSkills,hwqCols.length,hwqTotal);
   if(!hwqCols.length){
     el.innerHTML=collapsedHtml+'<div class="card hwq-card"><div class="ch"><div class="ct">'+classId+' — Homework Tracker</div></div>'+hwqBarHtml+
-      '<div style="padding:36px;text-align:center;color:var(--g400)">No assignments match this filter. <a href="#" onclick="hwqSetFilter({range:\'all\',skill:\'all\'});return false" style="color:var(--primary);font-weight:600">Show all assignments</a></div></div>';
+      '<div style="padding:36px;text-align:center;color:var(--g400)">'+(filtering
+        ?'No assignments match this filter. <a href="#" onclick="hwqSetFilter({range:\'all\',skill:\'all\'});return false" style="color:var(--primary);font-weight:600">Show all assignments</a>'
+        :'Every month is ended. Use <b>Expand</b> above to look at one again.')+'</div></div>';
     hwqAttach(classId,students,[],[]);
     return;
   }
