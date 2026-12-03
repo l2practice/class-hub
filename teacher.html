@@ -1589,6 +1589,13 @@ async function loadTuition(classId, forceRefresh){
   }
 }
 
+// Months the teacher folded away in Tuition & Attendance (per class, remembered in this browser)
+function tuitionHidden(classId){try{var v=JSON.parse(localStorage.getItem('classhub:tuition-hidden:'+classId)||'[]');return Array.isArray(v)?v.map(Number):[];}catch(e){return [];}}
+function setTuitionMonthHidden(classId,mo,hide){
+  var h=tuitionHidden(classId).filter(function(x){return x!==mo;});if(hide)h.push(mo);
+  try{localStorage.setItem('classhub:tuition-hidden:'+classId,JSON.stringify(h));}catch(e){}
+  renderTuitionGrid(classId);
+}
 function renderTuitionGrid(classId){
   var students=tuitionCache[classId]||[];
   var schedSess=allSchedules[classId]||[];
@@ -1599,6 +1606,8 @@ function renderTuitionGrid(classId){
   var attMaxMonths=0;
   students.forEach(function(s){var t=s.monthsCompleted+(s.sessInCycle>0?1:0);if(t>attMaxMonths)attMaxMonths=t;});
   var maxMonths=Math.max(scheduledMonths,attMaxMonths,1);
+  var hiddenMo=tuitionHidden(classId), shownMo=[];
+  for(var m0=1;m0<=maxMonths;m0++) if(hiddenMo.indexOf(m0)<0) shownMo.push(m0);
 
   var schedDates=schedSess
     .filter(function(s){return s.date&&s.dayLabel.toLowerCase().replace(/ /g,'').replace('day','')!=='0';})
@@ -1606,15 +1615,16 @@ function renderTuitionGrid(classId){
 
   // ── Header row 1: Month groups
   var monthHeaders='<th style="padding:0;background:var(--g900);position:sticky;left:0;z-index:10;min-width:170px;box-shadow:2px 0 8px rgba(0,0,0,.15)"></th>';
-  for(var mo=1;mo<=maxMonths;mo++){
+  shownMo.forEach(function(mo){
     var bg=mo%2===0?'#e8e6e2':'var(--g100)';
-    monthHeaders+='<th colspan="9" style="padding:7px 4px;text-align:center;background:'+bg+';border-right:2px solid var(--g200);border-left:1px solid var(--g200);font-size:11px;font-weight:700;color:var(--g600)">Month '+mo+'</th>';
-  }
+    monthHeaders+='<th colspan="9" style="padding:7px 4px;text-align:center;background:'+bg+';border-right:2px solid var(--g200);border-left:1px solid var(--g200);font-size:11px;font-weight:700;color:var(--g600)">Month '+mo+
+      '<button onclick="setTuitionMonthHidden(\''+classId+'\','+mo+',true)" title="Fold this month away (only on this screen; nothing is deleted)" style="margin-left:6px;background:none;border:1px solid #d1d5db;border-radius:4px;color:#5f6368;font-size:9px;padding:1px 6px;cursor:pointer;font-family:inherit">Hide</button></th>';
+  });
 
   // ── Header row 2: Session numbers + dates + Remove All button
   var today = localToday();
   var sessHeaders='<th style="padding:0;background:var(--g900);position:sticky;left:0;z-index:10;box-shadow:2px 0 8px rgba(0,0,0,.15)"></th>';
-  for(var mo2=1;mo2<=maxMonths;mo2++){
+  shownMo.forEach(function(mo2){
     var bg2=mo2%2===0?'#eae8e4':'#f5f4f2';
     for(var si=1;si<=8;si++){
       var gIdx=(mo2-1)*8+(si-1);
@@ -1633,14 +1643,15 @@ function renderTuitionGrid(classId){
       '</th>';
     }
     sessHeaders+='<th style="padding:4px 6px;text-align:center;background:#f0fdf4;border-right:2px solid var(--g200);border-left:1px solid var(--g200);font-size:10px;color:#166534;white-space:nowrap;min-width:100px">💳 Paid?</th>';
-  }
+  });
 
   // ── Rows
   // GAS getTuitionForClass returns: total, monthsCompleted, sessInCycle, monthPayments
   // It does NOT return per-session attendance detail — we infer dot state from total count
   var rows=students.map(function(s){
     var cells='';
-    for(var mo3=0;mo3<maxMonths;mo3++){
+    shownMo.forEach(function(moN){
+      var mo3=moN-1;
       for(var si2=0;si2<8;si2++){
         var gIdx2=mo3*8+si2;
         var sessDate=schedDates[gIdx2]||'';
@@ -1679,7 +1690,7 @@ function renderTuitionGrid(classId){
       }
       var paidCellId='pc-'+classId.replace(/ /g,'_')+'-'+s.email.replace(/[@.]/g,'_')+'-'+(mo3+1);
       cells+='<td style="padding:3px 6px;border-right:2px solid var(--g200);border-left:1px solid var(--g200);background:#f0fdf4;min-width:100px" id="'+paidCellId+'"></td>';
-    }
+    });
     return '<tr>'+
       '<td style="padding:6px 12px;border-bottom:1px solid var(--g100);position:sticky;left:0;background:white;z-index:5;min-width:200px;box-shadow:2px 0 6px rgba(0,0,0,.06)">'+
         '<div style="font-size:13px;font-weight:700">'+s.name+'</div>'+
@@ -1689,7 +1700,20 @@ function renderTuitionGrid(classId){
       '</td>'+cells+'</tr>';
   }).join('');
 
-  el.innerHTML='<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px">'+
+  // folded months: one line of chips (paid count), a click shows the month again
+  var hiddenHtml='';
+  if(hiddenMo.length){
+    hiddenHtml='<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px;padding:8px 12px;background:white;border:1px solid var(--g200);border-radius:10px">'+
+      '<span style="font-size:12px;font-weight:700;color:var(--g600);margin-right:4px">Hidden months:</span>'+
+      hiddenMo.filter(function(m){return m<=maxMonths;}).sort(function(a,b){return a-b;}).map(function(m){
+        var paid=students.filter(function(st){return st.monthPayments&&st.monthPayments[String(m)];}).length;
+        return '<button onclick="setTuitionMonthHidden(\''+classId+'\','+m+',false)" title="Show Month '+m+' again" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--g200);border-radius:999px;background:var(--g50);cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:var(--g800)">'+
+          'Month '+m+' <span style="font-weight:500;color:'+(paid===students.length?'#16a34a':'var(--g400)')+'">💳 '+paid+'/'+students.length+'</span> <span style="color:var(--primary)">›</span></button>';
+      }).join('')+
+      '<button onclick="try{localStorage.removeItem(\'classhub:tuition-hidden:'+classId+'\')}catch(e){};renderTuitionGrid(\''+classId+'\')" style="margin-left:auto;background:none;border:none;color:var(--primary);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">Show all</button></div>';
+  }
+  if(!shownMo.length){el.innerHTML=hiddenHtml+'<p style="padding:30px;text-align:center;color:var(--g400)">All months are hidden — click a month above to show it.</p>';return;}
+  el.innerHTML=hiddenHtml+'<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px">'+
     '<thead><tr>'+monthHeaders+'</tr><tr>'+sessHeaders+'</tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>';
 
@@ -1697,6 +1721,7 @@ function renderTuitionGrid(classId){
   students.forEach(function(s){
     for(var mo=0;mo<maxMonths;mo++){
       var moNo=String(mo+1);
+      if(hiddenMo.indexOf(mo+1)>=0)continue;
       var cellId='pc-'+classId.replace(/ /g,'_')+'-'+s.email.replace(/[@.]/g,'_')+'-'+moNo;
       var cell=document.getElementById(cellId);
       if(!cell)continue;
