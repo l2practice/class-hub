@@ -1487,6 +1487,42 @@ var WRITES = {
     ops.push(dirty());
     return commit(ops,{success:true,updated:emails.length*resolved.length});
   },
+  // Homework Tracker quick marking: many cells in one write. items: [{ studentEmail, sessionDate,
+  // deadline, type, status, gradedDate? }] (gradedDate given = restore it, e.g. undo; else today).
+  // One update per student; the same homework twice for a student keeps the last item.
+  saveHomeworkStatuses: function(b) {
+    var classId = String(b.classId || '').trim(), items = b.items || [];
+    if (!classId || !items.length) return Promise.resolve({ success: false, message: 'classId and items are required' });
+    var entries = hwEntries(classId), byHw = {}, ops = [], ids = {}, per = {}, order = [], missing = 0;
+    function entryFor(hw) {
+      var k = (hw.sessionDate || '') + '|' + (hw.deadline || '') + '|' + (hw.type || '');
+      if (!(k in byHw)) byHw[k] = entries.find(function(x){
+        if (String(x.h.t).trim() !== String(hw.type || '').trim()) return false;
+        var rowDate = fmtDate(x.h.sd);
+        return rowDate ? rowDate === hw.sessionDate : !hw.sessionDate && fmtDate(x.h.dd) === fmtDate(hw.deadline);
+      }) || null;
+      return byHw[k];
+    }
+    items.forEach(function(it){
+      var f = entryFor(it);
+      if (!f) { missing++; return; }
+      var em = String(it.studentEmail || '');
+      var id = ids[em] || (ids[em] = studentFor(em, ops));
+      if (!per[id]) { per[id] = {}; order.push(id); }
+      per[id][f.id] = { st: it.status || 'Undone', gd: it.gradedDate !== undefined ? it.gradedDate : today() };
+    });
+    order.forEach(function(id){
+      var had = (S.students[id] || {}).hw || {}, pairs = [];
+      Object.keys(per[id]).forEach(function(hid){
+        pairs.push([['hw', hid, 'st'], per[id][hid].st], [['hw', hid, 'gd'], per[id][hid].gd]);
+        if (!had[hid]) pairs.push([['hw', hid, 'nt'], '']);
+      });
+      ops.push(upd('students', id, pairs));
+    });
+    if (!order.length) return Promise.resolve({ success: false, message: 'No matching homework found' });
+    ops.push(dirty());
+    return commit(ops, { success: true, updated: items.length - missing, missing: missing });
+  },
   deleteHomework: function(b) {
     if (!b.classId || !(b.sessionDate || b.deadline)) return Promise.resolve({ success: false, message: 'classId and sessionDate required' });
     var ids = hwEntries(b.classId).filter(function(x){
