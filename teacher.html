@@ -386,11 +386,10 @@ textarea.fc{resize:vertical;min-height:60px;}
 }
 /* ═══════════════════════════════════════ HOMEWORK TRACKER — QUICK MARKING */
 .card.hwq-card{overflow:clip}
-.hwq-bar{position:sticky;top:var(--hwq-top,64px);z-index:20;background:var(--surface);border-bottom:1px solid var(--g100);padding:8px 14px;display:flex;flex-direction:column;gap:7px}
+.hwq-bar{position:sticky;top:var(--hwq-top,64px);z-index:20;background:var(--surface);border-bottom:1px solid var(--g100);padding:8px 14px}
 .hwq-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:36px}
-.hwq-row2{min-height:30px}
 .hwq-grp{display:flex;gap:4px;align-items:center;padding:3px;background:var(--off,#f3f1ec);border-radius:10px}
-.hwq-btn{height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:1px solid var(--g200);border-radius:8px;background:#fff;font:600 13px var(--font);color:var(--g800);cursor:pointer;white-space:nowrap;transition:background .12s,box-shadow .12s}
+.hwq-btn{height:34px;display:inline-flex;align-items:center;gap:5px;padding:0 9px;border:1px solid var(--g200);border-radius:8px;background:#fff;font:600 13px var(--font);color:var(--g800);cursor:pointer;white-space:nowrap;transition:background .12s,box-shadow .12s}
 .hwq-btn:hover:not(:disabled){border-color:var(--g400)}
 .hwq-btn:disabled{opacity:.4;cursor:default}
 .hwq-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -403,16 +402,20 @@ textarea.fc{resize:vertical;min-height:60px;}
 .hwq-stbtn[data-st=Undone]{background:#fee2e2;color:#991b1b;border-color:#fecaca}
 .hwq-stbtn.on{box-shadow:0 0 0 2px #fff,0 0 0 4px currentColor}
 #hwqAuto.off{color:var(--g400)}
-.hwq-save{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--g600);white-space:nowrap}
+.hwq-meta{margin-left:auto;display:inline-flex;align-items:center;gap:12px}
+.hwq-save{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--g600);white-space:nowrap}
 .hwq-save svg{width:15px;height:15px;fill:none;stroke:#16a34a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hwq-save.busy{color:var(--g600)} .hwq-save.off{color:#b45309} .hwq-save.err{color:#b91c1c;font-weight:600} .hwq-save a{color:inherit}
-.hwq-sel-wrap{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 10px;border:1px solid var(--g200);border-radius:8px;background:#fff;color:var(--g800)}
+.hwq-sel-wrap{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 2px 0 9px;border:1px solid var(--g200);border-radius:8px;background:#fff;color:var(--g800)}
 .hwq-sel-wrap svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .hwq-sel-wrap select{border:0;background:transparent;font:600 12.5px var(--font);color:var(--g800);height:30px;cursor:pointer;outline:none}
 .hwq-date{height:32px;border:1px solid var(--g200);border-radius:8px;padding:0 8px;font:12.5px var(--font);color:var(--g800);background:#fff}
 .hwq-dash{color:var(--g400)}
 .hwq-note{font-size:12px;color:var(--g600)} .hwq-note a{color:var(--primary);font-weight:600}
-.hwq-count{margin-left:auto;font-size:12.5px;color:var(--g600)}
+.hwq-count{font-size:12.5px;color:var(--g600);white-space:nowrap}
+.hwq-count:empty{display:none}
+.hwq-br{display:none}
+@media(max-width:1500px){.hwq-btn kbd{display:none}}
 .hwq-scroll{max-height:calc(100vh - 230px);min-height:320px;overflow:auto}
 #hwqTable td.hwq-cell{padding:4px 5px;text-align:center;border-bottom:1px solid var(--g100);user-select:none;-webkit-user-select:none;cursor:cell}
 #hwqTable td.hwq-cell.hwq-x{background:#fffef0}
@@ -450,10 +453,22 @@ textarea.fc{resize:vertical;min-height:60px;}
 .hwq-help kbd{font:700 11px var(--font);padding:2px 6px;border-radius:5px;background:var(--off,#f3f1ec);border:1px solid var(--g200)}
 @media(max-width:768px){
   .hwq-bar{padding:8px 10px;position:static}
-  .hwq-btn{height:36px;padding:0 9px;font-size:12px}
-  .hwq-btn kbd{display:none}
-  .hwq-save{margin-left:0;width:100%}
-  .hwq-count{margin-left:0}
+  .hwq-row{gap:6px}
+  .hwq-grp{display:contents}
+  .hwq-br{display:block;flex-basis:100%;height:0}
+  .hwq-btn{height:34px;padding:0 8px;font-size:12px;gap:4px}
+  .hwq-btn kbd,.hwq-helpbtn{display:none}
+  .hwq-mode{width:36px;padding:0;justify-content:center;font-size:0;gap:0}
+  .hwq-stbtn{flex:1 1 0;min-width:0;justify-content:center;padding:0 3px;font-size:12px}
+  .hwq-stbtn>span{display:none}
+  .hwq-sel-wrap{flex:1 1 0;padding:0 2px 0 8px;min-width:0}
+  .hwq-sel-wrap svg{display:none}
+  .hwq-sel-wrap select{font-size:12px;width:100%;min-width:0}
+  .hwq-meta{font-size:12px;min-height:0}
+  .hwq-meta .hwq-save,.hwq-meta .hwq-count{font-size:12px}
+  .hwq-date{flex:1 1 40%;min-width:0}
+  .hwq-meta{margin-left:0;width:100%;justify-content:space-between}
+  .hwq-note{font-size:11.5px}
   .hwq-scroll{max-height:none;min-height:0}
 }
 </style>
@@ -2797,8 +2812,8 @@ var HWQ_KEYS={d:'Done',p:'Partial',l:'Late','0':'Undone',backspace:'Undone',dele
 var HWQ_AUTO={down:{label:'Auto ↓',next:'right',tip:'Auto Advance: down to the next student (A)'},
   right:{label:'Auto →',next:'off',tip:'Auto Advance: right to the next assignment (A)'},
   off:{label:'Auto Off',next:'down',tip:'Auto Advance off (A)'}};
-var HWQ_RANGES=[['all','All assignments'],['today','Today'],['week','This week'],['last7','Last 7 days'],
-  ['latest5','Latest 5 assignments'],['latest10','Latest 10 assignments'],['custom','Custom date range']];
+var HWQ_RANGES=[['all','All dates'],['today','Today'],['week','This week'],['last7','Last 7 days'],
+  ['latest5','Latest 5'],['latest10','Latest 10'],['custom','Custom range…']];
 var HWQ_TYPE_NAMES={W:'Writing',L:'Listening',S:'Speaking',V:'Vocabulary',R:'Reading',G:'Grammar'};
 function hwqLS(k,def){try{var v=localStorage.getItem(k);return v==null?def:JSON.parse(v);}catch(e){return def;}}
 function hwqLSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
@@ -2852,16 +2867,13 @@ function hwqToolbarHTML(skills,shown,total){
         '<button type="button" class="hwq-btn hwq-mode" data-mode="brush" onclick="hwqSetMode(\'brush\')" title="Brush mode: click or drag over cells to paint the chosen status (B)">'+
           '<svg viewBox="0 0 24 24"><path d="M14 4l6 6-8.5 8.5-6-6z"/><path d="M5.5 12.5L3 21l8.5-2.5"/></svg>Brush</button>'+
       '</div>'+
-      '<div class="hwq-grp">'+st+'</div>'+
+      '<div class="hwq-grp">'+st+'</div><span class="hwq-br"></span>'+
       '<div class="hwq-grp">'+
         '<button type="button" class="hwq-btn" id="hwqAuto" onclick="hwqCycleAuto()"></button>'+
         '<button type="button" class="hwq-btn hwq-ico" id="hwqUndo" onclick="hwqUndo()" title="Undo (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button>'+
         '<button type="button" class="hwq-btn hwq-ico" id="hwqRedo" onclick="hwqRedo()" title="Redo (Ctrl+Y / Cmd+Shift+Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2"/></svg></button>'+
-        '<button type="button" class="hwq-btn hwq-ico" onclick="hwqHelp()" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>'+
+        '<button type="button" class="hwq-btn hwq-ico hwq-helpbtn" onclick="hwqHelp()" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>'+
       '</div>'+
-      '<span class="hwq-save" id="hwqSave"></span>'+
-    '</div>'+
-    '<div class="hwq-row hwq-row2">'+
       '<label class="hwq-sel-wrap" title="Show only these assignments (nothing is changed or deleted)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'+
         '<select id="hwqRange" onchange="hwqSetFilter({range:this.value})">'+
         HWQ_RANGES.map(function(o){return '<option value="'+o[0]+'"'+(f.range===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>'+
@@ -2869,8 +2881,8 @@ function hwqToolbarHTML(skills,shown,total){
         '<span class="hwq-dash">–</span><input type="date" class="hwq-date" value="'+(f.to||'')+'" onchange="hwqSetFilter({to:this.value})" title="To (deadline)">':'')+
       '<label class="hwq-sel-wrap"><select id="hwqSkill" onchange="hwqSetFilter({skill:this.value})"><option value="all">All skills</option>'+
         skills.map(function(t){return '<option value="'+dayEsc(t)+'"'+(f.skill===t?' selected':'')+'>'+dayEsc(HWQ_TYPE_NAMES[t]||t)+'</option>';}).join('')+'</select></label>'+
-      (hwqFilterOn()?'<span class="hwq-note">Showing '+shown+' of '+total+' assignments (by deadline) · <a href="#" onclick="hwqSetFilter({range:\'all\',skill:\'all\'});return false">Show all</a></span>':'')+
-      '<span class="hwq-count" id="hwqCount"></span>'+
+      (hwqFilterOn()?'<span class="hwq-note" title="'+shown+' of '+total+' assignments shown (by deadline)">'+shown+'/'+total+' · <a href="#" onclick="hwqSetFilter({range:\'all\',skill:\'all\'});return false">Show all</a></span>':'')+
+      '<span class="hwq-meta"><span class="hwq-count" id="hwqCount"></span><span class="hwq-save" id="hwqSave"></span></span>'+
     '</div>'+
   '</div>';
 }
@@ -2883,7 +2895,7 @@ function hwqBarState(){
   var u=document.getElementById('hwqUndo'),r=document.getElementById('hwqRedo');
   if(u){u.disabled=!h.u.length;u.title=h.u.length?'Undo: '+h.u[h.u.length-1].label+' (Ctrl/Cmd+Z)':'Nothing to undo';}
   if(r){r.disabled=!h.r.length;r.title=h.r.length?'Redo: '+h.r[h.r.length-1].label+' (Ctrl+Y / Cmd+Shift+Z)':'Nothing to redo';}
-  var c=document.getElementById('hwqCount');if(c){var n=HWQ.sel.size;c.textContent=n?n+(n===1?' cell':' cells')+' selected':'';}
+  var c=document.getElementById('hwqCount');if(c){var n=HWQ.sel.size;c.textContent=n?n+' selected':'';}
   var tbl=document.getElementById('hwqTable');if(tbl)tbl.classList.toggle('hwq-brushing',HWQ.mode==='brush');
   hwqSaveState();
 }
@@ -2952,7 +2964,7 @@ function hwqPaintSel(){
   if(HWQ.act){var a=(HWQ.grid[HWQ.act.r]||[])[HWQ.act.c];if(a)a.classList.add('hwq-act');rs[HWQ.act.r]=1;cs[HWQ.act.c]=1;}
   Object.keys(rs).forEach(function(r){var n=tbl.querySelector('td.hwq-name[data-r="'+r+'"]');if(n)n.classList.add('hwq-hl');});
   Object.keys(cs).forEach(function(c){var h=tbl.querySelector('th.hwq-head[data-c="'+c+'"]');if(h)h.classList.add('hwq-hl');});
-  var cnt=document.getElementById('hwqCount');if(cnt){var n=HWQ.sel.size;cnt.textContent=n?n+(n===1?' cell':' cells')+' selected':'';}
+  var cnt=document.getElementById('hwqCount');if(cnt){var n=HWQ.sel.size;cnt.textContent=n?n+' selected':'';}
 }
 function hwqSelectOne(r,c){HWQ.sel=new Set([hwqKey(r,c)]);HWQ.act={r:r,c:c};HWQ.anchor={r:r,c:c};hwqPaintSel();}
 function hwqSelectRect(a,b,add){
@@ -3204,10 +3216,10 @@ function hwqSaveState(msg){
   var el=document.getElementById('hwqSave');if(!el)return;
   var cls,txt;
   if(HWQ.failed&&HWQ.pending.size){cls='err';txt='Save failed – <a href="#" onclick="hwqRetry();return false">Retry</a>';}
-  else if(hwqUnsaved()&&!navigator.onLine){cls='off';txt='Offline – changes pending';}
+  else if(hwqUnsaved()&&!navigator.onLine){cls='off';txt='Offline – pending';}
   else if(hwqUnsaved()){cls='busy';txt='Saving…';}
-  else {cls='ok';txt=msg?dayEsc(msg):'All changes saved';}
-  el.className='hwq-save '+cls;el.innerHTML=(cls==='ok'?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.5L16 9.5"/></svg>':'')+txt;
+  else {cls='ok';txt=msg?dayEsc(msg):'Saved';}
+  el.className='hwq-save '+cls;el.title=cls==='ok'&&!msg?'All changes saved':'';el.innerHTML=(cls==='ok'?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.5L16 9.5"/></svg>':'')+txt;
   if(msg&&cls==='ok'){clearTimeout(HWQ._msgT);HWQ._msgT=setTimeout(function(){HWQ.lastMsg='';hwqSaveState();},2200);}
 }
 // changes still waiting to be saved are shown over a reloaded table
