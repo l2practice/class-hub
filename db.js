@@ -1237,6 +1237,23 @@ function watchTeacherSession() {
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
   window.addEventListener('focus', check);
 }
+// The browser's offline copy of the data (IndexedDB) can go bad on one machine: the page then
+// waits on it for a long time while other browsers load at once. If loading from it takes longer
+// than CACHE_WAIT_MS, throw that copy away and reload; for the next hour load straight from the
+// server (a fresh copy is built after that).
+var CACHE_WAIT_MS = 15000, CACHE_RESET_KEY = 'classhub:cache-reset';
+function cacheRecentlyReset() {
+  try { return Date.now() - Number(localStorage.getItem(CACHE_RESET_KEY) || 0) < 3600 * 1000; } catch(e) { return false; }
+}
+var _cacheWatch = null;
+function cacheWatchdog() {
+  _cacheWatch = setTimeout(function(){
+    console.warn('[EduPortal] cached start took over ' + CACHE_WAIT_MS / 1000 + ' s: clearing the offline copy and reloading');
+    try { localStorage.setItem(CACHE_RESET_KEY, String(Date.now())); } catch(e) {}
+    var cleared = Promise.resolve(A.clearCache && A.clearCache()).catch(function(){});
+    Promise.race([cleared, new Promise(function(r){ setTimeout(r, 3000); })]).then(function(){ location.reload(); });
+  }, CACHE_WAIT_MS);
+}
 // Resolves { signedIn:false } or { signedIn:true, role, email } once data is loaded
 function ready() {
   if (_readyP) return _readyP;
@@ -1251,8 +1268,10 @@ function ready() {
       S.email = user.email.toLowerCase();
       // Teacher coming back: open the cached data straight away instead of waiting for the
       // teacher check and a full download, then confirm the role in the background
-      var hinted = teacherHint(S.email) && !!A.enableCache;
-      if (hinted) _cacheOn = true;
+      var hinted = teacherHint(S.email) && !!A.enableCache && !cacheRecentlyReset();
+      // the watchdog also covers opening the offline copy itself (a stuck IndexedDB lock);
+      // it stops as soon as ready() settles, whatever the outcome
+      if (hinted) { _cacheOn = true; cacheWatchdog(); }
       (hinted ? A.enableCache().then(function(){ return true; }) : checkTeacher()).then(function(teacher){
         if (teacher) {
           // Sign-in older than 3 h 30 min (or from before this limit existed): sign in again
@@ -1275,6 +1294,8 @@ function ready() {
       }).catch(reject);
     });
   });
+  var stopWatch = function(){ clearTimeout(_cacheWatch); };
+  _readyP.then(stopWatch, stopWatch);
   return _readyP;
 }
 
