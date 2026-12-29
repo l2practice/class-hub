@@ -21,6 +21,7 @@ button,input,select,textarea{font-family:var(--font)}
 .brand-name,.bn{color:#faf7f0!important;font-family:var(--serif)!important;letter-spacing:-.3px}
 .brand-name span,.bn em{color:#e7ad79!important}
 .user-info{border-color:rgba(255,255,255,.1)!important}.user-av{background:#737b5d!important;color:white!important}
+.user-name{color:#faf7f0!important}.user-class{color:#a6a397!important}
 .nav-lbl,.nlbl{color:#a6a397!important;letter-spacing:1.35px!important}
 .nav-item,.ni{color:#d0cec5!important;border-radius:12px!important;transition:all .2s ease!important}
 .nav-item>span svg,.ni-ico svg,.mnb .mi svg,.mnav-ico svg,.stat-icon svg,.mnav-more-item>span svg{width:18px;height:18px;display:block;flex:0 0 auto}
